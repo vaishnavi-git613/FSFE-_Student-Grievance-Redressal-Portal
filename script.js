@@ -1,138 +1,141 @@
 
-// SELECT HTML ELEMENTS
-const grievanceForm =
-    document.getElementById("grievanceForm");
+const form = document.getElementById("grievanceForm");
 
-const formMessage =
-    document.getElementById("formMessage");
+const searchInput = document.getElementById("searchInput");
 
-const trackButton =
-    document.getElementById("trackButton");
+let grievances = JSON.parse(
+    localStorage.getItem("grievances")
+) || [];
 
-const trackResult =
-    document.getElementById("trackResult");
-
-
-// LOAD SAVED GRIEVANCES
-let grievances =
-    JSON.parse(localStorage.getItem("grievances")) || [];
-
-
-// GENERATE UNIQUE GRIEVANCE ID
-const generateID = () => {
-    return "GRV" + Date.now().toString().slice(-8);
-};
-
-
-// SAVE GRIEVANCE
-grievanceForm.addEventListener("submit", (event) => {
-
-    // PREVENT PAGE RELOADING
-    event.preventDefault();
-
-    // GET FORM VALUES
-    const name =
-        document.getElementById("studentName").value.trim();
-
-    const roll =
-        document.getElementById("rollNumber").value.trim();
-
-    const email =
-        document.getElementById("email").value.trim();
-
-    const category =
-        document.getElementById("category").value;
-
-    const subject =
-        document.getElementById("subject").value.trim();
-
-    const description =
-        document.getElementById("description").value.trim();
-
-
-    // GENERATE ID
-    const grievanceID = generateID();
-
-
-    // CREATE GRIEVANCE OBJECT
-    const grievance = {
-        id: grievanceID,
-        name,
-        roll,
-        email,
-        category,
-        subject,
-        description,
-        status: "Submitted",
-        date: new Date().toLocaleDateString()
-    };
-
-
-    // ADD TO ARRAY
-    grievances.push(grievance);
-
-
-    // SAVE TO LOCAL STORAGE
+function saveData() {
     localStorage.setItem(
         "grievances",
         JSON.stringify(grievances)
     );
+}
 
+function showToast(message) {
+    const toast = document.getElementById("toast");
 
-    // DISPLAY SUCCESS MESSAGE
-    formMessage.textContent =
-        `Grievance submitted successfully! Your ID is ${grievanceID}`;
+    toast.textContent = message;
+    toast.classList.add("show");
 
-    formMessage.style.color = "green";
+    setTimeout(() => {
+        toast.classList.remove("show");
+    }, 3000);
+}
 
+function updateDashboard() {
 
-    // RESET FORM
-    grievanceForm.reset();
+    document.getElementById("totalCount").textContent =
+        grievances.length;
 
-});
+    document.getElementById("pendingCount").textContent =
+        grievances.filter(g => g.status === "Pending").length;
 
+    document.getElementById("progressCount").textContent =
+        grievances.filter(g => g.status === "In Progress").length;
 
-// TRACK GRIEVANCE
-trackButton.addEventListener("click", () => {
+    document.getElementById("resolvedCount").textContent =
+        grievances.filter(g => g.status === "Resolved").length;
+}
 
-    const enteredID =
-        document.getElementById("trackId")
-        .value.trim().toUpperCase();
+function displayGrievances() {
 
-    if (enteredID === "") {
-        trackResult.textContent =
-            "Please enter your grievance ID.";
+    const table = document.getElementById("grievanceTable");
 
-        return;
-    }
+    const query = searchInput.value.toLowerCase();
 
+    table.innerHTML = "";
 
-    // FIND MATCHING GRIEVANCE
-    const result = grievances.find(
-        item => item.id === enteredID
+    const filtered = grievances.filter(g =>
+        g.id.toLowerCase().includes(query) ||
+        g.category.toLowerCase().includes(query)
     );
 
+    document.getElementById("emptyMessage").style.display =
+        filtered.length === 0 ? "block" : "none";
 
-    // DISPLAY RESULT
-    if (result) {
+    filtered.forEach(g => {
 
-        trackResult.innerHTML = `
-            <div class="status">
-                <h3>Grievance Found!</h3>
-                <p>ID: ${result.id}</p>
-                <p>Student: ${result.name}</p>
-                <p>Category: ${result.category}</p>
-                <p>Subject: ${result.subject}</p>
-                <p>Status: ${result.status}</p>
-                <p>Date: ${result.date}</p>
-            </div>
-        `;
+        const row = document.createElement("tr");
 
-    } else {
+        const values = [
+            g.id,
+            g.category,
+            g.priority,
+            g.status,
+            g.date
+        ];
 
-        trackResult.textContent =
-            "No grievance found. Please check your ID.";
+        values.forEach((value, index) => {
 
-    }
+            const cell = document.createElement("td");
+
+            if (index === 3) {
+                const badge = document.createElement("span");
+                badge.className = "status";
+                badge.textContent = value;
+                cell.appendChild(badge);
+            } else {
+                cell.textContent = value;
+            }
+
+            row.appendChild(cell);
+        });
+
+        table.appendChild(row);
+
+    });
+
+}
+
+form.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const grievance = {
+
+        id: "GRV" + Date.now().toString().slice(-6),
+
+        name: document.getElementById("studentName").value,
+
+        email: document.getElementById("studentEmail").value,
+
+        studentId: document.getElementById("studentId").value,
+
+        category: document.getElementById("category").value,
+
+        priority: document.getElementById("priority").value,
+
+        description: document.getElementById("description").value,
+
+        status: "Pending",
+
+        date: new Date().toLocaleDateString()
+
+    };
+
+    grievances.unshift(grievance);
+
+    saveData();
+
+    updateDashboard();
+
+    displayGrievances();
+
+    form.reset();
+
+    showToast("Your grievance was submitted successfully!");
 
 });
+
+searchInput.addEventListener("input", displayGrievances);
+
+document.getElementById("profileBtn").addEventListener("click", () => {
+    showToast("Student profile section coming soon!");
+});
+
+updateDashboard();
+
+displayGrievances();
